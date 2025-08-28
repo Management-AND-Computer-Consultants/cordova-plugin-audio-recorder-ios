@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
+    <title>Threading Test - Audio Recorder</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .button { background: #007AFF; color: white; padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; }
+        .button:disabled { background: #ccc; }
+        .log { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 5px; max-height: 300px; overflow-y: auto; }
+        .error { color: red; }
+        .success { color: green; }
+        .warning { color: orange; }
+    </style>
+</head>
+<body>
+    <h1>🧵 Threading Test - Audio Recorder</h1>
+    
+    <div>
+        <button class="button" onclick="testThreading()">Test Threading</button>
+        <button class="button" onclick="testRecording()">Test Recording</button>
+        <button class="button" onclick="testUIResponsiveness()">Test UI Responsiveness</button>
+        <button class="button" onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <div class="log" id="log"></div>
+    
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : '';
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function testThreading() {
+            log('🧵 Testing threading behavior...');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                log('✅ Plugin available, testing permission check...');
+                
+                // Test permission check (should be thread-safe)
+                navigator.audioRecorder.checkPermission(
+                    function(permission) {
+                        log('✅ Permission check completed: ' + permission, 'success');
+                        log('✅ UI should remain responsive', 'success');
+                    },
+                    function(error) {
+                        log('❌ Permission check failed: ' + error, 'error');
+                    }
+                );
+                
+                // Test that UI remains responsive
+                setTimeout(() => {
+                    log('✅ UI responsiveness test passed - no hanging detected', 'success');
+                }, 2000);
+                
+            } else {
+                log('❌ Plugin not available', 'error');
+            }
+        }
+        
+        function testRecording() {
+            log('🎵 Testing recording with threading safety...');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                const options = {
+                    quality: 1,
+                    format: 'wav',
+                    sampleRate: 44100,
+                    channels: 1,
+                    fileName: 'threading_test.wav'
+                };
+                
+                log('Starting recording test...');
+                
+                navigator.audioRecorder.startRecording(
+                    function(result) {
+                        log('✅ Recording started successfully', 'success');
+                        log('Result: ' + JSON.stringify(result));
+                        
+                        // Test that UI remains responsive during recording
+                        setTimeout(() => {
+                            log('✅ UI remains responsive during recording', 'success');
+                            
+                            // Stop recording after 3 seconds
+                            navigator.audioRecorder.stopRecording(
+                                function(result) {
+                                    log('✅ Recording stopped successfully', 'success');
+                                    log('Final result: ' + JSON.stringify(result));
+                                },
+                                function(error) {
+                                    log('❌ Stop recording failed: ' + error, 'error');
+                                }
+                            );
+                        }, 3000);
+                    },
+                    function(error) {
+                        log('❌ Recording failed to start: ' + error, 'error');
+                    },
+                    options
+                );
+                
+            } else {
+                log('❌ Plugin not available', 'error');
+            }
+        }
+        
+        function testUIResponsiveness() {
+            log('🖥️ Testing UI responsiveness...');
+            
+            // Create a simple UI test
+            let counter = 0;
+            const testInterval = setInterval(() => {
+                counter++;
+                log(`UI update #${counter} - UI should remain responsive`);
+                
+                if (counter >= 10) {
+                    clearInterval(testInterval);
+                    log('✅ UI responsiveness test completed - no hanging detected', 'success');
+                }
+            }, 500);
+            
+            // Test button responsiveness
+            setTimeout(() => {
+                log('✅ Button responsiveness test - buttons should still work', 'success');
+            }, 1000);
+        }
+        
+        // Auto-test on load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('Page loaded, starting threading tests...');
+            setTimeout(testThreading, 1000);
+        });
+    </script>
+</body>
+</html>

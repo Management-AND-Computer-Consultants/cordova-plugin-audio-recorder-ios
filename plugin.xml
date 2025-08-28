@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0" id="cordova-plugin-audio-recorder" version="1.0.0">
+    <name>AudioRecorder</name>
+    <description>Cordova Audio Recorder Plugin for iOS - Records audio as WAV and converts to blob</description>
+    <license>Apache 2.0</license>
+    <keywords>cordova,audio,recorder,ios</keywords>
+
+    <engines>
+        <engine name="cordova" version=">=9.0.0"/>
+        <engine name="cordova-ios" version=">=5.1.0" />
+    </engines>
+
+    <js-module src="www/AudioRecorderConstants.js" name="AudioRecorder">
+        <clobbers target="AudioRecorder" />
+    </js-module>
+
+    <js-module src="www/AudioRecorder.js" name="audioRecorder">
+        <clobbers target="navigator.audioRecorder" />
+    </js-module>
+
+    <platform name="ios">
+        <config-file target="config.xml" parent="/*">
+            <feature name="AudioRecorder">
+                <param name="ios-package" value="CDVAudioRecorder" />
+            </feature>
+        </config-file>
+
+        <config-file target="Info.plist" parent="NSMicrophoneUsageDescription">
+            <string>This app requires Microphone to record audio for voice to text transcript</string>
+        </config-file>
+
+        <header-file src="src/ios/CDVAudioRecorder.h" />
+        <source-file src="src/ios/CDVAudioRecorder.m" />
+
+        <!-- Command mappings -->
+        <config-file target="config.xml" parent="/*">
+            <feature name="AudioRecorder">
+                <param name="ios-package" value="CDVAudioRecorder" />
+                <param name="onload" value="true" />
+            </feature>
+        </config-file>
+
+        <!-- Framework declarations -->
+        <framework src="AVFoundation.framework" />
+        <framework src="AudioToolbox.framework" />
+    </platform>
+
+</plugin>

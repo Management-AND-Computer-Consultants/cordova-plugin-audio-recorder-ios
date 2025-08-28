@@ -1,0 +1,50 @@
+{
+    "name": "@management-and-computer-consultants/cordova-plugin-audio-recorder-ios",
+    "version": "1.0.0",
+    "description": "Cordova Audio Recorder Plugin for iOS - Records audio as WAV and converts to blob",
+    "types": "./types/index.d.ts",
+    "main": "www/AudioRecorder.js",
+    "cordova": {
+        "id": "cordova-plugin-audio-recorder",
+        "platforms": [
+            "ios"
+        ]
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Management-AND-Computer-Consultants/cordova-plugin-audio-recorder-ios.git"
+    },
+    "bugs": {
+        "url": "https://github.com/Management-AND-Computer-Consultants/cordova-plugin-audio-recorder-ios/issues"
+    },
+    "homepage": "https://github.com/Management-AND-Computer-Consultants/cordova-plugin-audio-recorder-ios#readme",
+    "keywords": [
+        "cordova",
+        "audio",
+        "recorder",
+        "wav",
+        "blob",
+        "ecosystem:cordova",
+        "cordova-ios"
+    ],
+    "scripts": {
+        "test": "npm run lint",
+        "lint": "eslint ."
+    },
+    "author": "Management and Computer Consultants",
+    "license": "Apache-2.0",
+    "engines": {
+        "cordovaDependencies": {
+            "1.0.0": {
+                "cordova-ios": ">=5.1.0",
+                "cordova": ">=9.0.0"
+            }
+        }
+    },
+    "devDependencies": {
+        "@cordova/eslint-config": "^3.0.0"
+    },
+    "publishConfig": {
+        "access": "public"
+    }
+}

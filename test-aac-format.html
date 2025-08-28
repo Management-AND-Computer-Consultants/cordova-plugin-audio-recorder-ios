@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
+    <title>AAC Format Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .button { background: #007AFF; color: white; padding: 15px 25px; margin: 10px; border: none; border-radius: 8px; font-size: 16px; }
+        .button:disabled { background: #ccc; }
+        .button.recording { background: #FF3B30; }
+        .log { background: #f8f9fa; padding: 15px; margin: 15px 0; border-radius: 8px; max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; }
+        .error { color: #dc3545; }
+        .success { color: #28a745; }
+        .info { color: #007bff; }
+        .status { font-weight: bold; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🎵 AAC Format Audio Recording Test</h1>
+    <p>This test uses AAC format (M4A container) which is the preferred format for iOS devices.</p>
+    
+    <div class="status" id="status">Status: Ready</div>
+    
+    <div>
+        <button class="button" id="startBtn" onclick="startRecording()">Start Recording</button>
+        <button class="button" id="stopBtn" onclick="stopRecording()" disabled>Stop Recording</button>
+        <button class="button" id="pauseBtn" onclick="pauseRecording()" disabled>Pause</button>
+        <button class="button" id="resumeBtn" onclick="resumeRecording()" disabled>Resume</button>
+        <button class="button" onclick="checkPermission()">Check Permission</button>
+        <button class="button" onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <div class="log" id="log"></div>
+    
+    <script>
+        let isRecording = false;
+        let isPaused = false;
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function updateStatus(message) {
+            document.getElementById('status').textContent = 'Status: ' + message;
+        }
+        
+        function updateButtons() {
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+            
+            startBtn.disabled = isRecording;
+            stopBtn.disabled = !isRecording;
+            pauseBtn.disabled = !isRecording || isPaused;
+            resumeBtn.disabled = !isRecording || !isPaused;
+            
+            if (isRecording) {
+                startBtn.classList.add('recording');
+            } else {
+                startBtn.classList.remove('recording');
+            }
+        }
+        
+        function checkPermission() {
+            log('Checking microphone permission...', 'info');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                navigator.audioRecorder.checkPermission(
+                    function(permission) {
+                        log('Permission status: ' + permission, 'success');
+                        updateStatus('Permission: ' + permission);
+                    },
+                    function(error) {
+                        log('Permission check failed: ' + error, 'error');
+                        updateStatus('Permission check failed');
+                    }
+                );
+            } else {
+                log('Plugin not available', 'error');
+                updateStatus('Plugin not available');
+            }
+        }
+        
+        function startRecording() {
+            log('Starting AAC format recording...', 'info');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                const options = {
+                    quality: 1, // MEDIUM
+                    format: 'm4a', // AAC in M4A container
+                    sampleRate: 44100,
+                    channels: 1,
+                    fileName: 'test_aac_' + Date.now() + '.m4a'
+                };
+                
+                log('Recording options: ' + JSON.stringify(options), 'info');
+                
+                navigator.audioRecorder.startRecording(
+                    function(result) {
+                        log('Recording started successfully!', 'success');
+                        log('Result: ' + JSON.stringify(result), 'success');
+                        isRecording = true;
+                        isPaused = false;
+                        updateStatus('Recording...');
+                        updateButtons();
+                    },
+                    function(error) {
+                        log('Recording failed: ' + error, 'error');
+                        updateStatus('Recording failed');
+                    },
+                    options
+                );
+            } else {
+                log('Plugin not available', 'error');
+                updateStatus('Plugin not available');
+            }
+        }
+        
+        function stopRecording() {
+            log('Stopping recording...', 'info');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                navigator.audioRecorder.stopRecording(
+                    function(result) {
+                        log('Recording stopped successfully!', 'success');
+                        log('Final result: ' + JSON.stringify(result), 'success');
+                        isRecording = false;
+                        isPaused = false;
+                        updateStatus('Recording stopped');
+                        updateButtons();
+                        
+                        // Try to convert to blob
+                        setTimeout(() => {
+                            convertToBlob();
+                        }, 1000);
+                    },
+                    function(error) {
+                        log('Stop recording failed: ' + error, 'error');
+                        updateStatus('Stop failed');
+                    }
+                );
+            } else {
+                log('Plugin not available', 'error');
+                updateStatus('Plugin not available');
+            }
+        }
+        
+        function pauseRecording() {
+            log('Pausing recording...', 'info');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                navigator.audioRecorder.pauseRecording(
+                    function(result) {
+                        log('Recording paused successfully!', 'success');
+                        isPaused = true;
+                        updateStatus('Recording paused');
+                        updateButtons();
+                    },
+                    function(error) {
+                        log('Pause recording failed: ' + error, 'error');
+                        updateStatus('Pause failed');
+                    }
+                );
+            } else {
+                log('Plugin not available', 'error');
+                updateStatus('Plugin not available');
+            }
+        }
+        
+        function resumeRecording() {
+            log('Resuming recording...', 'info');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                navigator.audioRecorder.resumeRecording(
+                    function(result) {
+                        log('Recording resumed successfully!', 'success');
+                        isPaused = false;
+                        updateStatus('Recording...');
+                        updateButtons();
+                    },
+                    function(error) {
+                        log('Resume recording failed: ' + error, 'error');
+                        updateStatus('Resume failed');
+                    }
+                );
+            } else {
+                log('Plugin not available', 'error');
+                updateStatus('Plugin not available');
+            }
+        }
+        
+        function convertToBlob() {
+            log('Converting to blob...', 'info');
+            
+            if (typeof navigator.audioRecorder !== 'undefined') {
+                navigator.audioRecorder.convertToBlob(
+                    function(result) {
+                        log('Blob conversion successful!', 'success');
+                        log('Blob result: ' + JSON.stringify(result), 'success');
+                        updateStatus('Blob created');
+                    },
+                    function(error) {
+                        log('Blob conversion failed: ' + error, 'error');
+                        updateStatus('Blob conversion failed');
+                    }
+                );
+            } else {
+                log('Plugin not available', 'error');
+                updateStatus('Plugin not available');
+            }
+        }
+        
+        // Auto-check permission on load
+        document.addEventListener('DOMContentLoaded', function() {
+            log('AAC Format Test loaded', 'info');
+            updateButtons();
+            
+            setTimeout(() => {
+                checkPermission();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Recorder - Interval Recording Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+        }
+
+        .result pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .audio-player {
+            margin-top: 15px;
+        }
+
+        .audio-player audio {
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Audio Recorder - Interval Recording</h1>
+        <p>This example demonstrates the new <code>recordWithInterval</code> function that records audio for a specified
+            duration and returns base64 data with MIME type.</p>
+
+        <div class="form-group">
+            <label for="duration">Recording Duration (seconds):</label>
+            <input type="number" id="duration" value="5" min="1" max="300" step="1">
+        </div>
+
+        <div class="form-group">
+            <label for="quality">Audio Quality:</label>
+            <select id="quality">
+                <option value="0">Low</option>
+                <option value="1" selected>Medium</option>
+                <option value="2">High</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="format">Audio Format:</label>
+            <select id="format">
+                <option value="m4a" selected>M4A (AAC)</option>
+                <option value="wav">WAV</option>
+                <option value="caf">CAF</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="sampleRate">Sample Rate (Hz):</label>
+            <select id="sampleRate">
+                <option value="22050">22,050 Hz</option>
+                <option value="44100" selected>44,100 Hz</option>
+                <option value="48000">48,000 Hz</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="channels">Channels:</label>
+            <select id="channels">
+                <option value="1" selected>Mono</option>
+                <option value="2">Stereo</option>
+            </select>
+        </div>
+
+        <button id="startRecording" onclick="startIntervalRecording()">Start Recording</button>
+        <button id="checkPermission" onclick="checkPermission()">Check Permission</button>
+        <button id="requestPermission" onclick="requestPermission()">Request Permission</button>
+
+        <div id="status" class="status" style="display: none;"></div>
+        <div id="result" class="result" style="display: none;">
+            <h3>Recording Result:</h3>
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Wait for Cordova to load
+        document.addEventListener('deviceready', onDeviceReady, false);
+
+        function onDeviceReady() {
+            console.log('Cordova is ready!');
+            showStatus('Cordova is ready!', 'info');
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function showResult(data) {
+            const resultDiv = document.getElementById('result');
+            const resultContent = document.getElementById('resultContent');
+
+            let html = '<h4>Recording Details:</h4>';
+            html += `<p><strong>Duration:</strong> ${data.duration} seconds</p>`;
+            html += `<p><strong>File Size:</strong> ${data.fileSize} bytes</p>`;
+            html += `<p><strong>Format:</strong> ${data.format}</p>`;
+            html += `<p><strong>MIME Type:</strong> ${data.mimeType}</p>`;
+            html += `<p><strong>File Path:</strong> ${data.filePath}</p>`;
+
+            html += '<h4>Audio Player:</h4>';
+            html += '<div class="audio-player">';
+            html += `<audio controls><source src="${data.audioBlob}" type="${data.mimeType}">Your browser does not support the audio element.</audio>`;
+            html += '</div>';
+
+            html += '<h4>Base64 Data (first 100 characters):</h4>';
+            html += `<pre>${data.audioData.substring(0, 100)}...</pre>`;
+
+            html += '<h4>Full Response Object:</h4>';
+            html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+
+            resultContent.innerHTML = html;
+            resultDiv.style.display = 'block';
+        }
+
+        function startIntervalRecording() {
+            const duration = parseInt(document.getElementById('duration').value);
+            const quality = parseInt(document.getElementById('quality').value);
+            const format = document.getElementById('format').value;
+            const sampleRate = parseInt(document.getElementById('sampleRate').value);
+            const channels = parseInt(document.getElementById('channels').value);
+
+            if (duration <= 0 || duration > 300) {
+                showStatus('Duration must be between 1 and 300 seconds', 'error');
+                return;
+            }
+
+            const options = {
+                duration: duration,
+                quality: quality,
+                format: format,
+                sampleRate: sampleRate,
+                channels: channels,
+                fileName: `interval_recording_${Date.now()}.${format}`
+            };
+
+            showStatus(`Starting recording for ${duration} seconds...`, 'info');
+
+            // Disable the start button during recording
+            const startButton = document.getElementById('startRecording');
+            startButton.disabled = true;
+            startButton.textContent = 'Recording...';
+
+            // Hide previous results
+            document.getElementById('result').style.display = 'none';
+
+            navigator.audioRecorder.recordWithInterval(
+                function (result) {
+                    showStatus('Recording completed successfully!', 'success');
+                    showResult(result);
+                    startButton.disabled = false;
+                    startButton.textContent = 'Start Recording';
+                },
+                function (error) {
+                    showStatus(`Recording failed: ${error}`, 'error');
+                    startButton.disabled = false;
+                    startButton.textContent = 'Start Recording';
+                },
+                options
+            );
+        }
+
+        function checkPermission() {
+            navigator.audioRecorder.checkPermission(
+                function (status) {
+                    showStatus(`Permission status: ${status}`, 'info');
+                },
+                function (error) {
+                    showStatus(`Permission check failed: ${error}`, 'error');
+                }
+            );
+        }
+
+        function requestPermission() {
+            navigator.audioRecorder.requestPermission(
+                function (status) {
+                    showStatus(`Permission requested: ${status}`, 'info');
+                },
+                function (error) {
+                    showStatus(`Permission request failed: ${error}`, 'error');
+                }
+            );
+        }
+    </script>
+</body>
+
+</html>
